@@ -20,8 +20,9 @@
     padding-top:env(safe-area-inset-top,0px);
     padding-bottom:env(safe-area-inset-bottom,0px);
   }
-  html,body,#root{height:100%}
+  html,body{height:100%}
   body{margin:0;background:#F6EDE6;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  #root{min-height:100%;max-height:100vh;max-height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
   img{max-width:100%}
   [hidden]{display:none!important}
   @media (prefers-color-scheme:dark){
@@ -946,7 +947,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pips i.used{background:var(--hot)}
 .score{font-weight:700;color:var(--ink)}
 
-.field{position:relative}
+.dockrow{display:flex;align-items:stretch;gap:8px}
+.arrenditi{flex:none;padding:0 14px;white-space:nowrap;border-radius:11px}
+.arrenditi:disabled{opacity:.45;cursor:default}
+.field{position:relative;flex:1;min-width:0}
 .field input{
   width:100%;background:var(--surface);color:var(--ink);
   border:1.5px solid var(--line);border-radius:11px;
@@ -1025,7 +1029,7 @@ button{font:inherit;color:inherit;cursor:pointer}
    la barra di gioco torna nel flusso e la pagina ospite fa da contenitore. */
 :root[data-incorporato],
 :root[data-incorporato] body,
-:root[data-incorporato] #root{height:auto;min-height:0}
+:root[data-incorporato] #root{height:auto;min-height:0;max-height:none;overflow-y:visible}
 :root[data-incorporato] .wrap{padding-bottom:20px}
 :root[data-incorporato] .masthead{position:static}
 :root[data-incorporato] .dock{position:static;border-top:0;padding:0 0 4px}
@@ -1191,7 +1195,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       else root.removeAttribute("data-theme");
     }, [tema]);
     useEffect(() => {
-      if (!INCORPORATO) return;
+      if (!INCORPORATO && !DENTRO_IFRAME) return;
       document.documentElement.setAttribute("data-incorporato", "1");
       const invia = () => {
         const altezza = Math.ceil(document.body.getBoundingClientRect().height);
@@ -1207,9 +1211,11 @@ button{font:inherit;color:inherit;cursor:pointer}
       const osservatore = new ResizeObserver(invia);
       osservatore.observe(document.body);
       window.addEventListener("load", invia);
+      const intervallo = setInterval(invia, 500);
       return () => {
         osservatore.disconnect();
         window.removeEventListener("load", invia);
+        clearInterval(intervallo);
       };
     }, []);
     const notte = tema === "dark" || tema === null && typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -1311,6 +1317,10 @@ button{font:inherit;color:inherit;cursor:pointer}
       setListaArchivio(false);
       setSemeInfinito((s) => s + 1);
     };
+    const arrenditi = () => {
+      if (finita || !bersaglio) return;
+      chiudi(false, Math.max(1, tentativi.length), 0);
+    };
     const testoCondivisione = () => {
       const quadri = tentativi.map(() => "\u{1F7E5}").join("") + (esito === "vinta" ? "\u{1F7E9}" : "");
       const d = daChiave(quotidiana ? giorno : dataOggi());
@@ -1376,7 +1386,7 @@ button{font:inherit;color:inherit;cursor:pointer}
         }
       },
       d.label
-    )))), listaArchivio ? /* @__PURE__ */ React.createElement(Archivio, { giorni, esiti, oggi, onApri: apriGiorno }) : /* @__PURE__ */ React.createElement(React.Fragment, null, modalita === "archivio" && /* @__PURE__ */ React.createElement("button", { className: "tornaindietro", onClick: () => setListaArchivio(true) }, "\u2039 Tutti i giorni"), /* @__PURE__ */ React.createElement("div", { className: "sectionhead" }, /* @__PURE__ */ React.createElement("h2", null, "Carriera"), /* @__PURE__ */ React.createElement("span", null, quotidiana ? etichettaGiorno(giorno, true) : "partita libera", " \xB7", " ", bersaglio.tappe.length, " tapp", bersaglio.tappe.length === 1 ? "a" : "e")), /* @__PURE__ */ React.createElement(Scala, { tappe: bersaglio.tappe, scoperte, finita }), /* @__PURE__ */ React.createElement(Indizi, { giocatore: bersaglio, aperti: indizi, onApri: apriIndizio, finita }), finita && /* @__PURE__ */ React.createElement("div", { className: `result${esito === "persa" ? " persa" : ""}` }, /* @__PURE__ */ React.createElement("h3", null, esito === "vinta" ? bersaglio.nome : `Era ${bersaglio.nome}`), /* @__PURE__ */ React.createElement("p", null, revisione ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Sfida del ", etichettaGiorno(giorno, true), ", gi\xE0 giocata:", " ", salvato.esito === "vinta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "indovinato al tentativo ", /* @__PURE__ */ React.createElement("b", null, salvato.tentativi), " con", " ", /* @__PURE__ */ React.createElement("b", null, salvato.punti, " punti"), ".") : /* @__PURE__ */ React.createElement(React.Fragment, null, "tentativi esauriti.")) : esito === "vinta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Risolto al tentativo ", /* @__PURE__ */ React.createElement("b", null, tentativi.length + 1), " di ", TENTATIVI_MAX, indizi.length ? ` con ${indizi.length} indizi` : " senza indizi", ".", " ", /* @__PURE__ */ React.createElement("b", null, punti, " punti"), ".") : /* @__PURE__ */ React.createElement(React.Fragment, null, "Tentativi esauriti. Carriera in ", /* @__PURE__ */ React.createElement("b", null, bersaglio.tappe.length), " club", bersaglio.nazione ? `, ${bersaglio.nazione}` : "", bersaglio.ruolo ? `, ${bersaglio.ruolo.toLowerCase()}` : "", ".")), /* @__PURE__ */ React.createElement("div", { className: "resultactions" }, modalita === "archivio" ? /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setListaArchivio(true) }, "Torna all'archivio") : /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: altroGiocatore }, "Altro giocatore"), !revisione && /* @__PURE__ */ React.createElement("button", { className: "btn ghost", onClick: condividi }, copiato ? "Copiato" : "Copia risultato"))), tentativi.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "sectionhead" }, /* @__PURE__ */ React.createElement("h2", null, "Tentativi"), /* @__PURE__ */ React.createElement("span", null, tentativi.length, "/", TENTATIVI_MAX)), /* @__PURE__ */ React.createElement("ul", { className: "guesses" }, tentativi.map((p, i) => /* @__PURE__ */ React.createElement("li", { className: "guess", key: `${p.id}-${i}` }, /* @__PURE__ */ React.createElement("span", { className: "x" }, i + 1), /* @__PURE__ */ React.createElement("span", { className: "nm" }, p.nome)))))), !listaArchivio && /* @__PURE__ */ React.createElement("div", { className: "dock" }, /* @__PURE__ */ React.createElement("div", { className: "dockinner" }, /* @__PURE__ */ React.createElement("div", { className: "meter" }, /* @__PURE__ */ React.createElement("div", { className: "pips", "aria-label": `${tentativi.length} errori` }, Array.from({ length: TENTATIVI_MAX }, (_, i) => /* @__PURE__ */ React.createElement("i", { key: i, className: i < tentativi.length ? "used" : "" }))), /* @__PURE__ */ React.createElement("span", { className: "score" }, finita ? esito === "vinta" ? revisione ? salvato.punti : punti : 0 : punti, " ", "punti")), /* @__PURE__ */ React.createElement(Campo, { pool: GIOCATORI, onInvia: prova, disabilitato: finita }))), /* @__PURE__ */ React.createElement(
+    )))), listaArchivio ? /* @__PURE__ */ React.createElement(Archivio, { giorni, esiti, oggi, onApri: apriGiorno }) : /* @__PURE__ */ React.createElement(React.Fragment, null, modalita === "archivio" && /* @__PURE__ */ React.createElement("button", { className: "tornaindietro", onClick: () => setListaArchivio(true) }, "\u2039 Tutti i giorni"), /* @__PURE__ */ React.createElement("div", { className: "sectionhead" }, /* @__PURE__ */ React.createElement("h2", null, "Carriera"), /* @__PURE__ */ React.createElement("span", null, quotidiana ? etichettaGiorno(giorno, true) : "partita libera", " \xB7", " ", bersaglio.tappe.length, " tapp", bersaglio.tappe.length === 1 ? "a" : "e")), /* @__PURE__ */ React.createElement(Scala, { tappe: bersaglio.tappe, scoperte, finita }), /* @__PURE__ */ React.createElement(Indizi, { giocatore: bersaglio, aperti: indizi, onApri: apriIndizio, finita }), finita && /* @__PURE__ */ React.createElement("div", { className: `result${esito === "persa" ? " persa" : ""}` }, /* @__PURE__ */ React.createElement("h3", null, esito === "vinta" ? bersaglio.nome : `Era ${bersaglio.nome}`), /* @__PURE__ */ React.createElement("p", null, revisione ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Sfida del ", etichettaGiorno(giorno, true), ", gi\xE0 giocata:", " ", salvato.esito === "vinta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "indovinato al tentativo ", /* @__PURE__ */ React.createElement("b", null, salvato.tentativi), " con", " ", /* @__PURE__ */ React.createElement("b", null, salvato.punti, " punti"), ".") : /* @__PURE__ */ React.createElement(React.Fragment, null, "tentativi esauriti.")) : esito === "vinta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Risolto al tentativo ", /* @__PURE__ */ React.createElement("b", null, tentativi.length + 1), " di ", TENTATIVI_MAX, indizi.length ? ` con ${indizi.length} indizi` : " senza indizi", ".", " ", /* @__PURE__ */ React.createElement("b", null, punti, " punti"), ".") : /* @__PURE__ */ React.createElement(React.Fragment, null, "Tentativi esauriti. Carriera in ", /* @__PURE__ */ React.createElement("b", null, bersaglio.tappe.length), " club", bersaglio.nazione ? `, ${bersaglio.nazione}` : "", bersaglio.ruolo ? `, ${bersaglio.ruolo.toLowerCase()}` : "", ".")), /* @__PURE__ */ React.createElement("div", { className: "resultactions" }, modalita === "archivio" ? /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setListaArchivio(true) }, "Torna all'archivio") : /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: altroGiocatore }, "Altro giocatore"), !revisione && /* @__PURE__ */ React.createElement("button", { className: "btn ghost", onClick: condividi }, copiato ? "Copiato" : "Copia risultato"))), tentativi.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "sectionhead" }, /* @__PURE__ */ React.createElement("h2", null, "Tentativi"), /* @__PURE__ */ React.createElement("span", null, tentativi.length, "/", TENTATIVI_MAX)), /* @__PURE__ */ React.createElement("ul", { className: "guesses" }, tentativi.map((p, i) => /* @__PURE__ */ React.createElement("li", { className: "guess", key: `${p.id}-${i}` }, /* @__PURE__ */ React.createElement("span", { className: "x" }, i + 1), /* @__PURE__ */ React.createElement("span", { className: "nm" }, p.nome)))))), !listaArchivio && /* @__PURE__ */ React.createElement("div", { className: "dock" }, /* @__PURE__ */ React.createElement("div", { className: "dockinner" }, /* @__PURE__ */ React.createElement("div", { className: "meter" }, /* @__PURE__ */ React.createElement("div", { className: "pips", "aria-label": `${tentativi.length} errori` }, Array.from({ length: TENTATIVI_MAX }, (_, i) => /* @__PURE__ */ React.createElement("i", { key: i, className: i < tentativi.length ? "used" : "" }))), /* @__PURE__ */ React.createElement("span", { className: "score" }, finita ? esito === "vinta" ? revisione ? salvato.punti : punti : 0 : punti, " ", "punti")), /* @__PURE__ */ React.createElement("div", { className: "dockrow" }, /* @__PURE__ */ React.createElement(Campo, { pool: GIOCATORI, onInvia: prova, disabilitato: finita }), /* @__PURE__ */ React.createElement("button", { className: "btn ghost arrenditi", onClick: arrenditi, disabled: finita }, "Arrenditi")))), /* @__PURE__ */ React.createElement(
       "a",
       {
         className: "tuttigiochi",
